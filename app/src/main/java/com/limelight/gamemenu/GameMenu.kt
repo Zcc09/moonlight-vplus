@@ -366,6 +366,8 @@ class GameMenu(
     ) != 0
 
     init {
+        // Child sheets read this to follow the menu onto the same display.
+        MenuWindowHost.hostDisplayId = hostDisplayId
         showMenu()
     }
 
@@ -1589,6 +1591,9 @@ class GameMenu(
             if (hostDisplayId != null) {
                 runCatching { displayManager.unregisterDisplayListener(hostDisplayListener) }
             }
+            if (MenuWindowHost.hostDisplayId == hostDisplayId) {
+                MenuWindowHost.hostDisplayId = null
+            }
             onDismiss(this)
             // A zone switch made under this menu is only visible once it closes.
             game.screenDs5Touchpad.revealPending()
@@ -2258,6 +2263,7 @@ class GameMenu(
 
     @Suppress("DEPRECATION")
     private fun setupDialogProperties(dialog: ComponentDialog) {
+        MenuWindowHost.applyTo(dialog)
         dialog.window?.let { window ->
             window.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
             WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -2368,6 +2374,7 @@ class GameMenu(
         val nameEditor = CustomKeyNameEditor(nameInput)
 
         val dialog = builder.create()
+        MenuWindowHost.applyTo(dialog)
         dialog.window?.apply {
             clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             setDimAmount(0f)

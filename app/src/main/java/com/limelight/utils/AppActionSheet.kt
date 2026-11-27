@@ -12,6 +12,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.ViewGroup
 import android.view.Window
+import com.limelight.gamemenu.MenuWindowHost
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.activity.ComponentDialog
@@ -319,6 +320,8 @@ object AppActionSheet {
         fullScreen: Boolean = false,
         hostWindow: Window? = null
     ) {
+        // A sheet opened from the in-stream menu has to follow the menu onto a second display.
+        MenuWindowHost.applyTo(dialog)
         val resolvedHostWindow = hostWindow ?: (contentView.context as? Activity)?.window
 
         // Bound the window as well as the panel so taps beside it remain outside

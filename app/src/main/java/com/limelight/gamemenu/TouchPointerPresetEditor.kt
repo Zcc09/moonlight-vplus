@@ -319,6 +319,7 @@ internal object TouchPointerPresetEditor {
             .setPositiveButton(R.string.dialog_button_save, null)
             .setNegativeButton(R.string.dialog_button_cancel, null)
             .create()
+        MenuWindowHost.applyTo(dialog)
 
         dialog.setOnShowListener {
             dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)

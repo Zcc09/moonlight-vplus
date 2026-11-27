@@ -88,6 +88,7 @@ internal object GameMenuOpacityEditor {
         }
 
         val dialog = ComponentDialog(context, R.style.GameMenuOpacityPopupStyle)
+        MenuWindowHost.applyTo(dialog)
         dialog.setContentView(content)
         dialog.setCanceledOnTouchOutside(true)
         dialog.setOnKeyListener { _, keyCode, event ->
