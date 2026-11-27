@@ -224,6 +224,11 @@
             android:summary="@string/summary_use_external_display"
             android:defaultValue="false" />
         <CheckBoxPreference
+            android:key="second_screen_menu"
+            android:title="@string/title_second_screen_menu"
+            android:summary="@string/summary_second_screen_menu"
+            android:defaultValue="false" />
+        <CheckBoxPreference
             android:key="checkbox_enable_pip"
             android:title="@string/title_checkbox_enable_pip"
             android:summary="@string/summary_checkbox_enable_pip"

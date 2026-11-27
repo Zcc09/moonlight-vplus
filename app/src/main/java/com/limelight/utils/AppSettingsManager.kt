@@ -279,6 +279,7 @@ class AppSettingsManager(private val context: Context) {
         settings.screenOffsetX = 0
         settings.screenOffsetY = 0
         settings.useExternalDisplay = false
+        settings.secondScreenMenu = false
         settings.enablePerfOverlay = false
         settings.reverseResolution = false
         settings.rotableScreen = false

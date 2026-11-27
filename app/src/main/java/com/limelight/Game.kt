@@ -3623,26 +3623,68 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
         activeGameMenu = null
         performanceOverlayManager?.cancelOverlayInteraction()
 
-        val menu = GameMenu(this, app, conn!!, device) { dismissedMenu ->
-            if (activeGameMenu === dismissedMenu) {
-                activeGameMenu = null
-                updateKeyboardInterception()
-            }
-            if (::controllerHandler.isInitialized) {
-                controllerHandler.onExternalGameMenuDismissed()
-            }
-            // Preserve the opener-specific dismissal callback. USB contexts are also
-            // covered by the handler-wide reset above; their callback is idempotent.
-            device?.onGameMenuDismissed()
+        // Dual-screen devices (e.g. AYN Thor): host the Back menu on the second panel so it stops
+        // covering the stream. Falls back to the activity display when that panel cannot host it.
+        val menuDisplay = resolveMenuDisplay()
+        if (menuDisplay != null &&
+            openGameMenu(device, openedFromUsbShortcut, afterShow, menuDisplay)
+        ) {
+            return true
         }
+        return openGameMenu(device, openedFromUsbShortcut, afterShow, null)
+    }
+
+    /** Display that should host the Back menu, or null to keep it on the activity display. */
+    private fun resolveMenuDisplay(): Display? {
+        if (!prefConfig.secondScreenMenu) return null
+        // Display-scoped windows need a display context, which only exists on Android 11+.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+
+        val display = MenuDisplayResolver.resolve(this, currentTargetDisplay.displayId) ?: return null
+        // Already on this activity's own display: hosting it "elsewhere" would change nothing.
+        return display.takeIf { it.displayId != activityDisplayId() }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun activityDisplayId(): Int = display?.displayId ?: Display.DEFAULT_DISPLAY
+
+    private fun openGameMenu(
+        device: GameInputDevice?,
+        openedFromUsbShortcut: Boolean,
+        afterShow: ((GameMenu) -> Unit)?,
+        menuDisplay: Display?
+    ): Boolean {
+        val connection = conn ?: return false
+
+        val menu = try {
+            GameMenu(this, app, connection, device, menuDisplay) { dismissedMenu ->
+                if (activeGameMenu === dismissedMenu) {
+                    activeGameMenu = null
+                    updateKeyboardInterception()
+                }
+                if (::controllerHandler.isInitialized) {
+                    controllerHandler.onExternalGameMenuDismissed()
+                }
+                // Preserve the opener-specific dismissal callback. USB contexts are also
+                // covered by the handler-wide reset above; their callback is idempotent.
+                device?.onGameMenuDismissed()
+            }
+        } catch (t: Throwable) {
+            LimeLog.warning("Failed to open the game menu: ${t.message}")
+            null
+        } ?: return false
+
         activeGameMenu = menu
         updateKeyboardInterception()
-        val opened = activeGameMenu?.isShowing() == true
+        val opened = menu.isShowing()
         if (opened) {
             afterShow?.invoke(menu)
             if (!openedFromUsbShortcut && ::controllerHandler.isInitialized) {
                 controllerHandler.onExternalGameMenuOpened()
             }
+        } else {
+            if (activeGameMenu === menu) activeGameMenu = null
+            runCatching { menu.dismiss() }
         }
         return opened
     }
@@ -3976,6 +4018,13 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
     @SuppressLint("MissingSuperCall")
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        val openMenu = activeGameMenu
+        if (openMenu?.isShowing() == true) {
+            // The menu can live on a second display and therefore not own this window's input
+            // focus. Back must still close it instead of being read as "menu already open".
+            openMenu.dismiss()
+            return
+        }
         showGameMenu(null)
     }
 

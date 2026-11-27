@@ -892,6 +892,8 @@
     <!-- External display -->
     <string name="title_use_external_display">把串流发送到外接显示器</string>
     <string name="summary_use_external_display">连接第二块显示器时，在外接显示器而不是本机屏幕上显示串流。</string>
+    <string name="title_second_screen_menu">副屏菜单</string>
+    <string name="summary_second_screen_menu">按返回键时在第二块屏幕（例如 AYN Thor 的下屏）显示菜单，串流画面保持可见。需要 Android 11 及以上并连接第二块屏幕。</string>
 
     <!-- Analytics settings -->
     <string name="title_enable_analytics">启用统计分析</string>

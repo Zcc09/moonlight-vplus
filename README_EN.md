@@ -46,6 +46,7 @@ Moonlight V+ extends [moonlight-android](https://github.com/moonlight-stream/moo
 | | Floating ball | Gesture-based shortcut bubble | `12.7.3` |
 | | QR pairing | Scan QR code to pair with host | `12.7.4` |
 | **Streaming+** | External display | One-tap secondary screen with rotation sync | `12.6.5` |
+| | Second-screen menu | Keeps the Back menu on a second panel (AYN Thor) instead of over the stream; toggle in Streaming settings | fork |
 | | Keep-alive | Switch apps without tearing down the stream | `12.6.6` |
 | | Multi-screen select | Choose which host screen to stream | `12.5.0` |
 | **Monitoring** | Performance overlay | FPS, 1% low FPS, bitrate, latency, packet loss, etc. | `12.4.1` |

@@ -851,6 +851,8 @@
     <string name="summary_crown_super_features">虛擬螢幕按鍵解決方案。把螢幕按鍵、快捷動作、觸控模式和振動回饋設定作為命名設定檔整套切換。</string>
     <string name="title_use_external_display">把串流傳送到外接顯示器</string>
     <string name="summary_use_external_display">連接第二個顯示器時，在外接顯示器而不是本機螢幕上顯示串流。</string>
+    <string name="title_second_screen_menu">副螢幕選單</string>
+    <string name="summary_second_screen_menu">按下返回鍵時在第二塊螢幕（例如 AYN Thor 的下螢幕）顯示選單，串流畫面保持可見。需要 Android 11 以上並連接第二塊螢幕。</string>
     <string name="title_background_image_api">自訂背景網址</string>
     <string name="summary_background_image_api">輸入 HTTPS 圖片 API 或圖片直連；清空後會恢復為「智慧預設」來源。</string>
     <string name="dialog_title_background_image_api">自訂背景網址</string>

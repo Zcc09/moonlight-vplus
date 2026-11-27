@@ -1124,6 +1124,8 @@
     <!-- External display -->
     <string name="title_use_external_display">Send stream to external display</string>
     <string name="summary_use_external_display">When a second display is connected, show the stream there instead of on this device\'s built-in display.</string>
+    <string name="title_second_screen_menu">Second screen menu</string>
+    <string name="summary_second_screen_menu">Open the menu that appears on Back on the second display (e.g. the AYN Thor\'s lower screen) so the stream stays visible. Needs Android 11 or newer and a second display.</string>
     
     <!-- Background image API -->
     <string name="title_background_image_api">Custom background URL</string>

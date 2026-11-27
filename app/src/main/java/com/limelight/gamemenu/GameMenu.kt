@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.app.Dialog
 import android.content.ContentValues
 import android.content.Context
+import android.hardware.display.DisplayManager
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
@@ -12,6 +13,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.os.SystemClock
+import android.view.Display
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.LayoutInflater
@@ -208,8 +210,36 @@ class GameMenu(
     private val app: NvApp,
     private val conn: NvConnection,
     private val device: GameInputDevice?,
+    /**
+     * Display that should host the menu windows instead of the stream display (dual-screen devices
+     * such as the AYN Thor). Every window the menu opens is built from a context scoped to this
+     * display, so the menu lands on that panel instead of on top of the stream.
+     */
+    private val menuDisplay: Display? = null,
     private val onDismiss: (GameMenu) -> Unit = {}
 ) {
+    private data class MenuHost(val context: Context, val displayId: Int?)
+
+    private val menuHost: MenuHost = resolveMenuHost(menuDisplay)
+
+    /** Host context for every menu window; the activity when no second display is used. */
+    private val windowContext: Context = menuHost.context
+
+    /** Display hosting the menu when it is not the activity display, for hot-unplug handling. */
+    private val hostDisplayId: Int? = menuHost.displayId
+
+    private fun resolveMenuHost(display: Display?): MenuHost {
+        if (display == null) return MenuHost(game, null)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return MenuHost(game, null)
+
+        val displayContext = runCatching { game.createDisplayContext(display) }
+            .onFailure { LimeLog.warning("Unable to scope the game menu to display ${display.displayId}: ${it.message}") }
+            .getOrNull()
+            ?: return MenuHost(game, null)
+
+        LimeLog.info("Game menu windows scoped to display ${display.displayId} (${display.name})")
+        return MenuHost(displayContext, display.displayId)
+    }
     // 当前激活的对话框（如果有）
     private var activeDialog: ComponentDialog? = null
     private var activeChildDialog: Dialog? = null
@@ -224,6 +254,21 @@ class GameMenu(
     // 菜单历史栈，用于二级/多级菜单的回退
     private val menuStack: ArrayDeque<MenuPage> = ArrayDeque()
     private val handler = Handler(Looper.getMainLooper())
+
+    private val displayManager =
+        game.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+
+    /** Closes the menu if the panel hosting it is detached, instead of leaving an unseen window
+     *  holding input focus for the rest of the session. */
+    private val hostDisplayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) = Unit
+        override fun onDisplayChanged(displayId: Int) = Unit
+        override fun onDisplayRemoved(displayId: Int) {
+            if (displayId != hostDisplayId) return
+            LimeLog.warning("Menu display $displayId was removed; dismissing the game menu")
+            handler.post { activeDialog?.dismiss() }
+        }
+    }
     private data class HeldControllerDirection(
         val targetDialog: Dialog,
         val downEvent: KeyEvent
@@ -1204,7 +1249,7 @@ class GameMenu(
         })
         registerChildDialog(
             AppActionSheet.show(
-                context = game,
+                context = windowContext,
                 title = title,
                 supportingText = getString(R.string.display_settings_switch_hint),
                 actions = actions,
@@ -1220,7 +1265,7 @@ class GameMenu(
 
     private fun showInfoSheet(titleRes: Int, messageRes: Int) {
         registerChildDialog(
-            showAppInfoSheet(game, getString(titleRes), getString(messageRes))
+            showAppInfoSheet(windowContext, getString(titleRes), getString(messageRes))
         )
     }
 
@@ -1427,7 +1472,7 @@ class GameMenu(
             onCustomKey = { sendKeys(it.keys) }
         )
 
-        val composeView = ComposeView(game).apply {
+        val composeView = ComposeView(windowContext).apply {
             isFocusable = true
             isFocusableInTouchMode = true
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -1449,7 +1494,7 @@ class GameMenu(
                 }
             }
         }
-        dialog = object : ComponentDialog(game, R.style.GameMenuDialogStyle) {
+        dialog = object : ComponentDialog(windowContext, R.style.GameMenuDialogStyle) {
             override fun onWindowFocusChanged(hasFocus: Boolean) {
                 super.onWindowFocusChanged(hasFocus)
                 if (!hasFocus && usesMicrophoneInput()) prepareForInputOwnerChange()
@@ -1541,14 +1586,29 @@ class GameMenu(
             stopMicrophoneScroll()
             touchpadSensitivityController.dispose()
             menuStack.clear()
+            if (hostDisplayId != null) {
+                runCatching { displayManager.unregisterDisplayListener(hostDisplayListener) }
+            }
             onDismiss(this)
             // A zone switch made under this menu is only visible once it closes.
             game.screenDs5Touchpad.revealPending()
         }
 
-        dialog.show()
+        try {
+            dialog.show()
+        } catch (t: Throwable) {
+            // A display-scoped window can be rejected (panel detached between resolution and
+            // show). Surface it as "not shown" so the caller can retry on the activity display.
+            LimeLog.warning("Unable to show the game menu window: ${t.message}")
+            runCatching { dialog.dismiss() }
+            onDismiss(this)
+            return
+        }
         dialog.window?.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
         applyDialogSize(dialog)
+        if (hostDisplayId != null) {
+            runCatching { displayManager.registerDisplayListener(hostDisplayListener, handler) }
+        }
     }
 
     private fun handleDismissRequest(dialog: ComponentDialog) {
@@ -1658,7 +1718,7 @@ class GameMenu(
 
         registerChildDialog(
             GameMenuOpacityEditor.show(
-                context = game,
+                context = windowContext,
                 anchor = anchor,
                 initialOpacity = currentOpacity,
                 onOpacityChange = { opacity ->
@@ -1707,7 +1767,7 @@ class GameMenu(
 
         registerChildDialog(
             AppActionSheet.show(
-                context = game,
+                context = windowContext,
                 title = getString(R.string.game_menu_touch_pointer_manage_presets),
                 actions = presets.mapIndexed { index, preset ->
                     AppActionSheet.Action(
@@ -1762,7 +1822,7 @@ class GameMenu(
         val inputState = TouchPointerPresetEditor.InputState()
         registerChildDialog(
             TouchPointerPresetEditor.show(
-                context = game,
+                context = windowContext,
                 title = getString(
                     if (preset == null) R.string.game_menu_touch_pointer_create_preset
                     else R.string.game_menu_touch_pointer_edit_preset
@@ -1784,7 +1844,7 @@ class GameMenu(
         if (presets.isEmpty()) return
         registerChildDialog(
             AppActionSheet.showMultiSelect(
-                context = game,
+                context = windowContext,
                 title = getString(R.string.game_menu_touch_pointer_delete_presets),
                 actions = presets.mapIndexed { index, preset ->
                     AppActionSheet.Action(index, preset.name, checked = false, destructive = true)
@@ -1830,7 +1890,7 @@ class GameMenu(
         val inputState = TouchPointerPresetEditor.InputState()
         registerChildDialog(
             TouchPointerPresetEditor.show(
-                context = game,
+                context = windowContext,
                 title = getString(if (preset == null) R.string.game_menu_touch_pointer_create_preset
                     else R.string.game_menu_touch_pointer_edit_preset),
                 initialName = preset?.name ?: touchpadSensitivityController.defaultName(),
@@ -2062,7 +2122,7 @@ class GameMenu(
             if (a.labelRes != 0) getString(a.labelRes) else a.label
         }.toTypedArray()
         registerChildDialog(AppActionSheet.showMultiSelect(
-            context = game,
+            context = windowContext,
             title = getString(R.string.quick_button_editor_title),
             actions = allLabels.mapIndexed { index, label ->
                 AppActionSheet.Action(index, label, checked = allIds[index] in currentIds)
@@ -2294,9 +2354,9 @@ class GameMenu(
     }
 
     private fun showAddCustomKeyDialog() {
-        val builder = AlertDialog.Builder(game, R.style.VirtualKeyboardDialogStyle)
+        val builder = AlertDialog.Builder(windowContext, R.style.VirtualKeyboardDialogStyle)
 
-        val dialogView = LayoutInflater.from(game).inflate(R.layout.dialog_add_custom_key, null)
+        val dialogView = LayoutInflater.from(windowContext).inflate(R.layout.dialog_add_custom_key, null)
         builder.setView(dialogView)
 
         val dialogContent = dialogView.findViewById<LinearLayout>(R.id.dialog_content)
@@ -2442,7 +2502,7 @@ class GameMenu(
                 keyNames.add(dataArray.getJSONObject(i).optString("name"))
             }
             registerChildDialog(AppActionSheet.showMultiSelect(
-                context = game,
+                context = windowContext,
                 title = getString(R.string.dialog_title_select_keys_to_delete),
                 actions = keyNames.mapIndexed { index, name ->
                     AppActionSheet.Action(id = index, title = name, checked = false)

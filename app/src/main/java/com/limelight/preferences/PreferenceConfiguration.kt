@@ -301,6 +301,12 @@ class PreferenceConfiguration internal constructor(val supportsDesktopMouseMode:
 
     var useExternalDisplay = false
 
+    /**
+     * Shows the in-stream menu on a second display (e.g. the AYN Thor's lower panel) instead of on
+     * top of the stream. Requires Android 11+ and a secondary display to be present.
+     */
+    var secondScreenMenu = false
+
     // 悬浮球设置
     var enableFloatBall = false
     var floatBallAutoHideDelay = 0
@@ -384,6 +390,7 @@ class PreferenceConfiguration internal constructor(val supportsDesktopMouseMode:
                 .putInt(SCREEN_OFFSET_X_PREF_STRING, screenOffsetX)
                 .putInt(SCREEN_OFFSET_Y_PREF_STRING, screenOffsetY)
                 .putBoolean(USE_EXTERNAL_DISPLAY_PREF_STRING, useExternalDisplay)
+                .putBoolean(SECOND_SCREEN_MENU_PREF_STRING, secondScreenMenu)
                 .putBoolean(ENABLE_MIC_PREF_STRING, enableMic)
                 .putInt(MIC_BITRATE_PREF_STRING, micBitrate)
                 .putString(MIC_ICON_COLOR_PREF_STRING, micIconColor)
@@ -605,6 +612,7 @@ class PreferenceConfiguration internal constructor(val supportsDesktopMouseMode:
         copy.screenOffsetX = this.screenOffsetX
         copy.screenOffsetY = this.screenOffsetY
         copy.useExternalDisplay = this.useExternalDisplay
+        copy.secondScreenMenu = this.secondScreenMenu
         copy.enableMic = this.enableMic
         copy.controlOnly = this.controlOnly
         copy.outputBufferQueueLimit = this.outputBufferQueueLimit
@@ -819,6 +827,7 @@ class PreferenceConfiguration internal constructor(val supportsDesktopMouseMode:
 
         private const val REVERSE_RESOLUTION_PREF_STRING = "checkbox_reverse_resolution"
         private const val USE_EXTERNAL_DISPLAY_PREF_STRING = "use_external_display"
+        private const val SECOND_SCREEN_MENU_PREF_STRING = "second_screen_menu"
         private const val ROTABLE_SCREEN_PREF_STRING = "checkbox_rotable_screen"
 
         // 画面位置常量
@@ -1891,6 +1900,7 @@ class PreferenceConfiguration internal constructor(val supportsDesktopMouseMode:
             config.screenOffsetY = prefs.getInt(SCREEN_OFFSET_Y_PREF_STRING, DEFAULT_SCREEN_OFFSET_Y)
 
             config.useExternalDisplay = prefs.getBoolean(USE_EXTERNAL_DISPLAY_PREF_STRING, false)
+            config.secondScreenMenu = prefs.getBoolean(SECOND_SCREEN_MENU_PREF_STRING, false)
 
             // 读取悬浮球设置
             config.enableFloatBall = prefs.getBoolean(ENABLE_FLOAT_BALL_PREF_STRING, DEFAULT_ENABLE_FLOAT_BALL)

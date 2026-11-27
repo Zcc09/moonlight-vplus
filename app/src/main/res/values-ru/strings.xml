@@ -964,6 +964,8 @@
     <string name="game_menu_configure_settings">Сменить профиль</string>
     <string name="title_use_external_display">Трансляция на внешний экран</string>
     <string name="summary_use_external_display">При подключении второго экрана показывать трансляцию на нём вместо встроенного.</string>
+    <string name="title_second_screen_menu">Меню второго экрана</string>
+    <string name="summary_second_screen_menu">Открывать меню, вызываемое кнопкой «Назад», на втором экране (например, на нижнем экране AYN Thor), чтобы трансляция оставалась видимой. Нужен Android 11 или новее и второй экран.</string>
     <string name="title_background_image_api">Свой URL фона</string>
     <string name="summary_background_image_api">HTTPS API изображений или прямая ссылка. Очистите для автоматического выбора.</string>
     <string name="dialog_title_background_image_api">Свой URL фона</string>
